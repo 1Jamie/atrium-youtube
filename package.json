@@ -1,0 +1,10 @@
+{
+  "name": "atrium-youtube",
+  "version": "0.1.0",
+  "description": "Atrium YouTube plugin with persistent Servo WebView and isolated external browser fallback",
+  "main": "host.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "license": "GPL-3.0-or-later"
+}

@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Settings</title>
+  <link rel="stylesheet" href="lotus-resource://localhost/ui/theme.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent !important;
+      overflow: hidden;
+    }
+    .panel {
+      height: 100%;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow: auto;
+      background: transparent !important;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .header h1 {
+      font-size: var(--atrium-text-body);
+      font-weight: 750;
+      color: var(--atrium-text);
+    }
+    .sub {
+      color: var(--atrium-text-dim);
+      font-size: var(--atrium-text-secondary);
+      line-height: 1.4;
+      max-width: 680px;
+    }
+    .radio-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      max-width: 780px;
+    }
+    .radio-card {
+      appearance: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      min-height: 84px;
+      padding: 14px;
+      text-align: left;
+      background: var(--atrium-bg-card);
+      border: 1px solid var(--atrium-border-subtle);
+      border-radius: var(--atrium-radius-sm);
+      box-shadow: var(--atrium-highlight-top);
+      color: var(--atrium-text);
+      font: inherit;
+      cursor: pointer;
+    }
+    .radio-card.is-selected {
+      background: var(--atrium-accent-soft);
+      border-color: var(--atrium-accent-border);
+    }
+    .radio-card .top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .radio-card strong {
+      font-size: var(--atrium-text-secondary);
+      font-weight: 750;
+    }
+    .radio-card span.desc {
+      font-size: var(--atrium-text-section);
+      color: var(--atrium-text-dim);
+      line-height: 1.35;
+    }
+    .empty-card {
+      padding: 14px;
+      font-size: var(--atrium-text-secondary);
+      color: var(--atrium-text-dim);
+      max-width: 780px;
+      line-height: 1.4;
+    }
+    .settings-card {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 780px;
+    }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-top: 1px solid var(--atrium-border-subtle);
+    }
+    .setting-row:first-child {
+      border-top: none;
+      padding-top: 2px;
+    }
+    .setting-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .setting-label {
+      font-size: var(--atrium-text-secondary);
+      font-weight: 700;
+      color: var(--atrium-text);
+    }
+    .setting-hint {
+      font-size: var(--atrium-text-section);
+      color: var(--atrium-text-dim);
+    }
+    .setting-select {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background: var(--atrium-bg-card);
+      color: var(--atrium-text);
+      font: inherit;
+      font-size: var(--atrium-text-secondary);
+      cursor: pointer;
+    }
+    .setting-check {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--atrium-accent);
+      cursor: pointer;
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      max-width: 780px;
+    }
+    .btn {
+      appearance: none;
+      min-height: var(--atrium-touch);
+      padding: 0 18px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background: var(--atrium-bg-card);
+      color: var(--atrium-text);
+      font: inherit;
+      font-size: var(--atrium-text-secondary);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn.apply {
+      background: var(--atrium-accent-soft);
+      border-color: var(--atrium-accent-border);
+      color: var(--atrium-accent);
+    }
+    .btn.apply.is-dirty {
+      box-shadow: 0 0 0 2px var(--atrium-accent-soft), var(--atrium-highlight-top);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    .notice {
+      font-size: var(--atrium-text-secondary);
+      color: var(--atrium-text-muted);
+      min-height: 1.3em;
+    }
+  </style>
+</head>
+<body data-accent="perf">
+  <div class="panel atrium-panel atrium-fade-in">
+    <div class="header">
+      <div>
+        <h1>YouTube Settings</h1>
+        <p class="sub">Changes are staged until you press Apply Changes, keeping playback running while you browse.</p>
+      </div>
+      <span class="atrium-badge accent" id="runBadge">YouTube</span>
+    </div>
+
+    <section class="atrium-section">
+      <div class="atrium-section-title">1. Lean System Browser</div>
+      <div class="radio-grid" id="backendGrid" role="radiogroup" aria-label="YouTube Browser"></div>
+    </section>
+
+    <section class="atrium-section">
+      <div class="atrium-section-title">2. Game Mode &amp; Background Playback</div>
+      <div class="atrium-card settings-card">
+        <div class="setting-row">
+          <div class="setting-meta">
+            <label class="setting-label" for="slotSelect">Overlay / Game Mode Slot</label>
+            <span class="setting-hint">Choose whether YouTube stays in the modal well or shows as a PiP box in Game Mode.</span>
+          </div>
+          <select class="setting-select atrium-focusable" id="slotSelect">
+            <option value="modal_well">Overlay Only (Hidden in Game Mode)</option>
+            <option value="game_docked_mini">Compact PiP Box (Game Mode)</option>
+            <option value="game_docked_sidebar">Large PiP Box (Game Mode)</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-meta">
+            <label class="setting-label" for="visibleGame">Visible in Game Mode</label>
+            <span class="setting-hint">Display YouTube PiP over gameplay using passive touch routing.</span>
+          </div>
+          <input type="checkbox" class="setting-check atrium-focusable" id="visibleGame" />
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-meta">
+            <label class="setting-label" for="keepAlive">Keep Audio Alive When Hidden</label>
+            <span class="setting-hint">Maintain low-cadence frame pacing while hidden so audio never pauses.</span>
+          </div>
+          <input type="checkbox" class="setting-check atrium-focusable" id="keepAlive" />
+        </div>
+      </div>
+    </section>
+
+    <section class="atrium-section">
+      <div class="atrium-section-title">3. Apply</div>
+      <p class="notice" id="notice"></p>
+      <div class="actions">
+        <button type="button" class="btn apply atrium-focusable" id="btnApply">Apply Changes</button>
+        <button type="button" class="btn atrium-focusable" id="btnBack">Back to YouTube</button>
+        <button type="button" class="btn atrium-focusable" id="btnRefresh">Refresh Browsers</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const backendGrid = document.getElementById('backendGrid');
+      const runBadge = document.getElementById('runBadge');
+      const slotSelect = document.getElementById('slotSelect');
+      const visibleGame = document.getElementById('visibleGame');
+      const keepAlive = document.getElementById('keepAlive');
+      const noticeEl = document.getElementById('notice');
+      const btnApply = document.getElementById('btnApply');
+      const btnBack = document.getElementById('btnBack');
+      const btnRefresh = document.getElementById('btnRefresh');
+
+      let hostState = {
+        config: {
+          selected_browser: null,
+          overlay_slot: 'game_docked_mini',
+          visible_in_game_mode: false,
+          keep_alive_when_hidden: true,
+        },
+        browsers: [],
+        activeHeaderLabel: 'YouTube',
+      };
+
+      let staged = {
+        selected_browser: null,
+        overlay_slot: 'game_docked_mini',
+        visible_in_game_mode: false,
+        keep_alive_when_hidden: true,
+      };
+      let dirty = false;
+
+      function send(channel, data) {
+        if (window.AtriumPlugin && typeof window.AtriumPlugin.send === 'function') {
+          window.AtriumPlugin.send(channel, data || {});
+        }
+      }
+
+      function snapshot(cfg) {
+        const c = cfg || {};
+        return {
+          selected_browser: c.selected_browser || null,
+          overlay_slot: c.overlay_slot || 'game_docked_mini',
+          visible_in_game_mode: !!c.visible_in_game_mode,
+          keep_alive_when_hidden: c.keep_alive_when_hidden !== false,
+        };
+      }
+
+      function sameConfig(a, b) {
+        return (
+          a.selected_browser === b.selected_browser &&
+          a.overlay_slot === b.overlay_slot &&
+          a.visible_in_game_mode === b.visible_in_game_mode &&
+          a.keep_alive_when_hidden === b.keep_alive_when_hidden
+        );
+      }
+
+      function labelForStaged() {
+        if (!staged.selected_browser) return 'None';
+        const b = (hostState.browsers || []).find(
+          (x) => x.key === staged.selected_browser || x.id === staged.selected_browser
+        );
+        return b ? b.name : staged.selected_browser;
+      }
+
+      function makeBackendCard({ title, badge, badgeAccent, desc, selected, onClick }) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'radio-card atrium-focusable' + (selected ? ' is-selected' : '');
+        btn.setAttribute('role', 'radio');
+        btn.setAttribute('aria-checked', selected ? 'true' : 'false');
+
+        const top = document.createElement('div');
+        top.className = 'top';
+        const strong = document.createElement('strong');
+        strong.textContent = title;
+        const badgeEl = document.createElement('span');
+        badgeEl.className = 'atrium-badge' + (badgeAccent ? ' accent' : '');
+        badgeEl.textContent = badge;
+        top.append(strong, badgeEl);
+
+        const descEl = document.createElement('span');
+        descEl.className = 'desc';
+        descEl.textContent = desc;
+
+        btn.append(top, descEl);
+        btn.addEventListener('click', onClick);
+        return btn;
+      }
+
+      function syncDirty() {
+        const saved = snapshot(hostState.config);
+        dirty = !sameConfig(staged, saved);
+        render();
+      }
+
+      function render() {
+        const saved = snapshot(hostState.config);
+        const differs = !sameConfig(staged, saved);
+
+        runBadge.textContent = hostState.activeHeaderLabel || 'YouTube';
+
+        backendGrid.textContent = '';
+        const browsers = Array.isArray(hostState.browsers) ? hostState.browsers : [];
+        if (browsers.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'atrium-card empty-card';
+          empty.textContent =
+            'No supported browser detected. Install Chrome, Chromium, Brave, Vivaldi, Opera, Edge, Firefox, LibreWolf, Floorp, or Zen Browser (native or Flatpak), then click Refresh Browsers.';
+          backendGrid.appendChild(empty);
+        } else {
+          for (const b of browsers) {
+            const key = b.key || b.id;
+            const isSel = staged.selected_browser === b.key || staged.selected_browser === b.id;
+            backendGrid.appendChild(
+              makeBackendCard({
+                title: b.name || b.id,
+                badge: b.installType === 'flatpak' ? 'Flatpak' : 'Native',
+                badgeAccent: isSel,
+                desc: 'Lean low-RAM app mode with isolated profile, virtual seat, PipeWire audio, MSE, and Google Sign-In.',
+                selected: isSel,
+                onClick: () => {
+                  staged.selected_browser = key;
+                  syncDirty();
+                },
+              })
+            );
+          }
+        }
+
+        slotSelect.value = staged.overlay_slot;
+        visibleGame.checked = staged.visible_in_game_mode;
+        keepAlive.checked = staged.keep_alive_when_hidden;
+
+        btnApply.classList.toggle('is-dirty', differs);
+        btnApply.disabled = !differs;
+
+        if (differs) {
+          const browserChanged = staged.selected_browser !== saved.selected_browser;
+          noticeEl.textContent = browserChanged
+            ? 'Staged browser: ' + labelForStaged() + ' — click Apply Changes to relaunch.'
+            : 'Staged settings updated — click Apply Changes to apply.';
+        } else {
+          noticeEl.textContent = '';
+        }
+      }
+
+      function onState(next) {
+        if (!next || typeof next !== 'object') return;
+        hostState = Object.assign({}, hostState, next);
+        if (!dirty) {
+          staged = snapshot(hostState.config);
+        }
+        render();
+      }
+
+      slotSelect.addEventListener('change', () => {
+        staged.overlay_slot = slotSelect.value;
+        syncDirty();
+      });
+      visibleGame.addEventListener('change', () => {
+        staged.visible_in_game_mode = visibleGame.checked;
+        syncDirty();
+      });
+      keepAlive.addEventListener('change', () => {
+        staged.keep_alive_when_hidden = keepAlive.checked;
+        syncDirty();
+      });
+
+      btnApply.addEventListener('click', () => {
+        dirty = false;
+        send('yt:apply-settings', { ...staged });
+      });
+      btnBack.addEventListener('click', () => {
+        dirty = false;
+        staged = snapshot(hostState.config);
+        send('yt:close-settings', {});
+      });
+      btnRefresh.addEventListener('click', () => {
+        send('yt:refresh-browsers', {});
+      });
+
+      window.addEventListener('atrium-pane-shown', () => {
+        dirty = false;
+        send('yt:get-state', {});
+      });
+
+      function wire() {
+        if (!window.AtriumPlugin) return setTimeout(wire, 60);
+        window.AtriumPlugin.on('yt:state', onState);
+        send('yt:get-state', {});
+      }
+
+      render();
+      wire();
+    })();
+  </script>
+  <script src="lotus-resource://localhost/ui/theme_sync.js"></script>
+</body>
+</html>

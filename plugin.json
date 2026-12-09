@@ -1,0 +1,29 @@
+{
+  "id": "a-youtube",
+  "name": "YouTube",
+  "version": "0.1.0",
+  "host": "host.js",
+  "repository": "1Jamie/atrium-youtube",
+  "permissions": [
+    "ui:dock",
+    "ui:action",
+    "storage",
+    "process:external-app",
+    "surface:background-alive"
+  ],
+  "data_policy": {
+    "egress": [
+      "m.youtube.com",
+      "youtube.com",
+      "www.youtube.com",
+      "accounts.google.com",
+      "googlevideo.com",
+      "ytimg.com",
+      "ggpht.com",
+      "gstatic.com",
+      "googleapis.com"
+    ],
+    "persistence": "filesystem",
+    "local_derived_signals": "none"
+  }
+}

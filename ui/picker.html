@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>YouTube Setup</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #18181c;
+      --elevated: #242428;
+      --accent: #e63946;
+      --amber: #ffb703;
+      --text: rgba(255, 255, 255, 0.92);
+      --muted: rgba(255, 255, 255, 0.65);
+      --border: rgba(255, 255, 255, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 18px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .card {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 18px; margin: 0 0 6px; }
+    p { font-size: 13px; color: var(--muted); margin: 0 0 12px; line-height: 1.45; }
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .choice {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 14px;
+      text-align: left;
+    }
+    .choice.active {
+      border-color: var(--accent);
+      background: rgba(230, 57, 70, 0.14);
+    }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 183, 3, 0.18);
+      color: var(--amber);
+    }
+    .empty {
+      font-size: 13px;
+      color: var(--muted);
+      padding: 12px 14px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      line-height: 1.45;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .row:first-child { border-top: none; }
+    select, input[type="checkbox"] { accent-color: var(--amber); }
+    select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Select Browser for YouTube</h1>
+    <p>Choose an installed browser. Atrium launches it in an isolated, stripped low-RAM Wayland app profile with full YouTube video, MSE, and Google Sign-In.</p>
+    <div class="list" id="backendList"></div>
+  </div>
+
+  <div class="card">
+    <h1>Game Mode &amp; Background Playback</h1>
+    <div class="row">
+      <label for="slotSelect">Overlay / Game Mode Slot</label>
+      <select id="slotSelect">
+        <option value="modal_well">Overlay Only (Hidden in Game Mode)</option>
+        <option value="game_docked_mini">Compact PiP Box (Game Mode)</option>
+        <option value="game_docked_sidebar">Large PiP Box (Game Mode)</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="visibleGame">Visible in Game Mode</label>
+      <input type="checkbox" id="visibleGame" />
+    </div>
+    <div class="row">
+      <label for="keepAlive">Keep Audio Alive When Hidden</label>
+      <input type="checkbox" id="keepAlive" checked />
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const backendListEl = document.getElementById('backendList');
+      const slotSelectEl = document.getElementById('slotSelect');
+      const visibleGameEl = document.getElementById('visibleGame');
+      const keepAliveEl = document.getElementById('keepAlive');
+
+      let state = { config: {}, browsers: [] };
+
+      function send(channel, data) {
+        if (window.AtriumPlugin && typeof window.AtriumPlugin.send === 'function') {
+          window.AtriumPlugin.send(channel, data);
+        }
+      }
+
+      function render() {
+        const cfg = state.config || {};
+        slotSelectEl.value = cfg.overlay_slot || 'game_docked_mini';
+        visibleGameEl.checked = !!cfg.visible_in_game_mode;
+        keepAliveEl.checked = cfg.keep_alive_when_hidden !== false;
+
+        backendListEl.textContent = '';
+        const browsers = Array.isArray(state.browsers) ? state.browsers : [];
+        if (browsers.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent =
+            'No supported browser detected. Install Chrome, Chromium, Brave, Vivaldi, Opera, Edge, Firefox, LibreWolf, Floorp, or Zen Browser (native or Flatpak).';
+          backendListEl.appendChild(empty);
+          return;
+        }
+
+        for (const b of browsers) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isSelected = cfg.selected_browser === b.key || cfg.selected_browser === b.id;
+          btn.className = 'choice' + (isSelected ? ' active' : '');
+          const labelSpan = document.createElement('span');
+          labelSpan.textContent = b.name || b.id;
+          const tagSpan = document.createElement('span');
+          tagSpan.className = 'badge';
+          tagSpan.textContent = b.installType === 'flatpak' ? 'Flatpak' : 'Native';
+          btn.append(labelSpan, tagSpan);
+          btn.addEventListener('click', () =>
+            send('yt:select-backend', {
+              selected_browser: b.key || b.id,
+            })
+          );
+          backendListEl.appendChild(btn);
+        }
+      }
+
+      slotSelectEl.addEventListener('change', () => {
+        send('yt:update-settings', { overlay_slot: slotSelectEl.value });
+      });
+      visibleGameEl.addEventListener('change', () => {
+        send('yt:update-settings', { visible_in_game_mode: visibleGameEl.checked });
+      });
+      keepAliveEl.addEventListener('change', () => {
+        send('yt:update-settings', { keep_alive_when_hidden: keepAliveEl.checked });
+      });
+
+      function wire() {
+        if (!window.AtriumPlugin) return setTimeout(wire, 60);
+        window.AtriumPlugin.on('yt:state', (next) => {
+          state = next || state;
+          render();
+        });
+        send('yt:get-state', {});
+      }
+      render();
+      wire();
+    })();
+  </script>
+</body>
+</html>
